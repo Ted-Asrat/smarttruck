@@ -183,15 +183,17 @@ Must
 **Verification method:**
 
 Run the system on a synthetic scene containing multiple packages and bins. Confirm that every detected instance receives one unique identifier and that no identifier is duplicated within the frame.
-### FR-DET-03 — Produce Object Boundaries
+### FR-DET-03 — Produce Instance Segmentation Masks
 
 **Requirement:**
 
-The system shall produce an image-space boundary for each detected object using either an instance mask or a bounding box.
+The system shall produce an instance segmentation mask for each detected package or bin that is used for spatial processing.
+
+Bounding boxes may also be produced for visualization, debugging, or auxiliary detection output, but they shall not substitute for the instance mask when associating depth with an object.
 
 **Source:**
 
-UC-01, SN-CTRL-01, SN-CV-01
+UC-01, SN-CTRL-01, SN-CV-01, DEC-005
 
 **Priority:**
 
@@ -199,7 +201,7 @@ Must
 
 **Verification method:**
 
-Run the system on a controlled synthetic scene and confirm that every detected object has a corresponding mask or bounding box that can be associated with the correct object identifier.
+Run the system on a controlled synthetic scene and confirm that every detected object used for spatial processing has an instance segmentation mask associated with the correct object identifier. Confirm that any bounding-box output is treated only as auxiliary information.
 ### FR-DET-04 — Report Detection Confidence
 
 **Requirement:**
@@ -251,17 +253,17 @@ Must
 **Verification method:**
 
 Run the system on a valid synthetic frame containing no supported objects. Confirm that the system completes without crashing, returns an empty object list, produces the status `NO_OBJECTS_DETECTED`, and does not select a target.
-## 5. Depth-Processing Requirements
-
-### FR-DEPTH-01 — Associate Depth With Each Detected Object
+### FR-DET-07 — Report Visibility or Occlusion Status
 
 **Requirement:**
 
-The system shall associate depth values with each detected object using the object’s instance mask or image-space boundary.
+The system shall report a documented visibility or occlusion status for each detected package or bin used in spatial processing.
+
+The status shall describe whether the available visible geometry is sufficient for the MVP spatial measurements and shall not imply reconstruction of hidden object surfaces.
 
 **Source:**
 
-UC-01, SN-CTRL-02, SN-CV-01
+UC-01, SN-CTRL-07, SN-CV-06, DEC-006, DEC-007
 
 **Priority:**
 
@@ -269,7 +271,28 @@ Must
 
 **Verification method:**
 
-Run the system on a synthetic scene containing objects at known depths. Confirm that each detected object is associated only with depth values from its corresponding image region.
+Run the system on synthetic scenes containing fully visible and partially occluded objects. Confirm that each detected object receives the appropriate visibility or occlusion status and that the status is associated with the correct object identifier.
+## 5. Depth-Processing Requirements
+
+### FR-DEPTH-01 — Associate Depth Using the Instance Mask
+
+**Requirement:**
+
+The system shall associate depth values with each detected object using only pixels contained within that object’s instance segmentation mask.
+
+Depth values from the full bounding-box region shall not be used as the primary source for spatial measurement.
+
+**Source:**
+
+UC-01, SN-CTRL-02, SN-CV-01, DEC-005
+
+**Priority:**
+
+Must
+
+**Verification method:**
+
+Run the system on a synthetic scene containing adjacent or partially overlapping objects at different known depths. Confirm that the depth samples associated with each object come from its instance-mask region and are not contaminated by background pixels or neighboring objects inside the bounding box.
 ### FR-DEPTH-02 — Reject Invalid Depth Values
 
 **Requirement:**
@@ -287,15 +310,17 @@ Must
 **Verification method:**
 
 Provide depth maps containing valid and invalid values. Confirm that invalid values are excluded from spatial calculations, the affected object is marked invalid when insufficient valid depth remains, and no invalid value is silently replaced with a valid measurement.
-### FR-DEPTH-03 — Calculate Representative Object Depth
+### FR-DEPTH-03 — Calculate Representative Object Range
 
 **Requirement:**
 
-The system shall calculate one representative depth value for each valid detected object using a documented method.
+The system shall calculate one representative camera-to-visible-object range value for each valid detected object using depth samples contained within that object’s instance segmentation mask.
+
+For the SmartTruck MVP, this representative range describes the distance from the camera to the visible object surface used for spatial reconstruction. It shall not be interpreted as the package’s full physical depth dimension.
 
 **Source:**
 
-UC-01, SN-CTRL-02, SN-CV-04
+UC-01, SN-CTRL-02, SN-CV-04, DEC-005, DEC-006
 
 **Priority:**
 
@@ -303,16 +328,16 @@ Must
 
 **Verification method:**
 
-Run the system on synthetic objects at known distances. Confirm that the representative depth is calculated from valid object-region depth values and can be compared with Blender ground truth.
-### FR-DEPTH-04 — Report Depth Validity
+Run the system on synthetic objects positioned at known camera-relative distances. Confirm that the representative object range is calculated from valid mask-associated depth samples and can be compared with Blender-generated camera-to-visible-object ground truth.
+### FR-DEPTH-04 — Report Object-Range Validity
 
 **Requirement:**
 
-The system shall report whether the representative depth measurement for each detected object is valid for subsequent three-dimensional spatial calculations.
+The system shall report whether the representative camera-to-visible-object range for each detected object is valid for subsequent three-dimensional spatial calculations.
 
 **Source:**
 
-UC-01, AF-02, SN-OPS-04, SN-CTRL-07, SN-SW-06
+UC-01, AF-02, SN-OPS-04, SN-CTRL-07, SN-SW-06, DEC-006
 
 **Priority:**
 
@@ -320,7 +345,7 @@ Must
 
 **Verification method:**
 
-Run the system with objects containing both sufficient valid depth data and insufficient or invalid depth data. Confirm that each object receives the correct depth-validity status and that objects with invalid depth are excluded from subsequent XYZ-position and target-selection calculations.
+Run the system with objects containing both sufficient valid mask-associated range data and insufficient or invalid range data. Confirm that each object receives the correct range-validity status and that objects with invalid range are excluded from subsequent XYZ-position and target-selection calculations.
 ### FR-DEPTH-05 — Preserve Depth Units
 
 **Requirement:**
@@ -357,15 +382,17 @@ Should
 Run the system on synthetic objects with complete, partial, and sparse valid depth coverage. Confirm that each object receives a depth-coverage value and that the reported value reflects the proportion of valid depth samples within the object region.
 ## 6. Three-Dimensional Geometry Requirements
 
-### FR-GEO-01 — Calculate Object XYZ Position
+### FR-GEO-01 — Calculate Camera-Frame Object XYZ Position
 
 **Requirement:**
 
-The system shall calculate a representative three-dimensional XYZ position for each detected object that has valid depth and required camera metadata.
+The system shall calculate a representative three-dimensional XYZ position in the camera coordinate frame for each detected object that has valid mask-associated range data and valid camera calibration metadata.
+
+The calculated position shall represent visible and measurable object geometry and shall not imply complete reconstruction of hidden object surfaces.
 
 **Source:**
 
-UC-01, SN-CTRL-02, SN-CV-04, SN-MECH-01
+UC-01, SN-CTRL-02, SN-CV-04, SN-MECH-01, DEC-006, DEC-007, DEC-008
 
 **Priority:**
 
@@ -373,16 +400,18 @@ Must
 
 **Verification method:**
 
-Run the system on synthetic scenes containing objects at known Blender coordinates. Confirm that each valid detected object receives an XYZ position that can be compared with the corresponding ground-truth position.
-### FR-GEO-02 — Identify the Coordinate Frame of XYZ Position
+Run the system on synthetic scenes for which Blender provides a ground-truth camera-frame reference position defined using the same representative-position convention as the perception algorithm. Confirm that each valid detected object receives a camera-frame XYZ position that can be compared directly with that corresponding ground-truth reference.
+### FR-GEO-02 — Identify Camera-Frame XYZ Coordinates
 
 **Requirement:**
 
-The system shall associate every calculated XYZ object position with an explicit coordinate-frame identifier.
+The system shall explicitly identify every initially reconstructed object XYZ position as being expressed in the camera coordinate frame.
+
+The reported position shall include or reference an unambiguous camera coordinate-frame identifier.
 
 **Source:**
 
-UC-01, SN-CTRL-04, SN-MECH-06, SN-SW-02
+UC-01, SN-CTRL-04, SN-MECH-06, SN-SW-02, DEC-008
 
 **Priority:**
 
@@ -390,16 +419,16 @@ Must
 
 **Verification method:**
 
-Run the system on a valid synthetic scene and confirm that every reported XYZ position includes the name of the coordinate frame in which the position is expressed.
-### FR-GEO-03 — Use Camera Calibration for 3D Projection
+Run the system on a valid synthetic scene and confirm that every initially reconstructed XYZ object position includes or references the expected camera coordinate-frame identifier.
+### FR-GEO-03 — Back-Project RGB-D Measurements Into the Camera Frame
 
 **Requirement:**
 
-The system shall use the documented camera calibration parameters when converting image-space object locations and depth values into three-dimensional coordinates.
+The system shall use documented camera intrinsic calibration parameters to back-project valid image-space object measurements and mask-associated range values into three-dimensional coordinates in the camera coordinate frame.
 
 **Source:**
 
-UC-01, SN-CV-03, SN-CTRL-02, SN-SW-02
+UC-01, SN-CV-03, SN-CTRL-02, SN-SW-02, DEC-008
 
 **Priority:**
 
@@ -407,12 +436,12 @@ Must
 
 **Verification method:**
 
-Run the system on a synthetic scene with known camera parameters and object positions. Confirm that changing the calibration parameters changes the reconstructed XYZ values as expected and that the calculated coordinates can be compared with Blender ground truth.
+Run the system on synthetic scenes with known camera intrinsics and known object positions. Confirm that the reconstructed camera-frame XYZ coordinates correspond to Blender-generated ground truth within the defined tolerance.
 ### FR-GEO-04 — Report XYZ Measurement Units
 
 **Requirement:**
 
-The system shall report the measurement units associated with every calculated XYZ object position.
+The system shall report explicit measurement units for every calculated XYZ object position.
 
 **Source:**
 
@@ -424,7 +453,7 @@ Must
 
 **Verification method:**
 
-Run the system on a valid synthetic scene and confirm that each reported XYZ position includes explicit measurement units consistent with the depth and coordinate-frame configuration.
+Run the system on a valid synthetic scene and confirm that every calculated XYZ object position is associated with an explicit measurement unit consistent with the configured spatial measurement system.
 ### FR-GEO-05 — Reject Spatial Calculation When Required Geometry Inputs Are Invalid
 
 **Requirement:**
@@ -444,15 +473,15 @@ Must
 Run the system with valid and invalid combinations of depth, camera calibration, and coordinate-frame data. Confirm that valid inputs produce XYZ output, while invalid inputs produce a clear error or invalid-status result without generating misleading coordinates.
 ## 7. Coordinate Transformation Requirements
 
-### FR-TRANS-01 — Transform Object Position Between Coordinate Frames
+### FR-TRANS-01 — Transform Camera-Frame Position Into the Arm-Base Frame
 
 **Requirement:**
 
-The system shall transform each valid object position from the camera coordinate frame into the defined mechanical-arm or world coordinate frame using documented transformation data.
+The system shall transform each valid object position from the camera coordinate frame into the mechanical-arm base coordinate frame using known or calibrated extrinsic transformation data.
 
 **Source:**
 
-UC-01, SN-CTRL-03, SN-CTRL-04, SN-MECH-02, SN-MECH-06
+UC-01, SN-CTRL-03, SN-CTRL-04, SN-MECH-02, SN-MECH-06, DEC-008
 
 **Priority:**
 
@@ -460,7 +489,7 @@ Must
 
 **Verification method:**
 
-Run the system on synthetic scenes with known camera, world, and arm-reference poses. Confirm that transformed object coordinates match the expected Blender ground-truth coordinates within the defined tolerance.
+Run the system on synthetic scenes with known Blender camera pose, arm-base pose, and object positions. Confirm that transformed arm-base-frame object coordinates match the corresponding Blender-generated ground-truth coordinates within the defined tolerance.
 ### FR-TRANS-02 — Validate Transformation Data
 
 **Requirement:**
@@ -584,15 +613,17 @@ Must
 Run the system with valid and invalid object positions, arm-reference metadata, and coordinate transformations. Confirm that valid inputs produce distance values, while invalid inputs produce a clear invalid-status result without generating misleading distances.
 ## 9. Target-Selection Requirements
 
-### FR-SELECT-01 — Identify Valid Target Candidates
+### FR-SELECT-01 — Identify Perception-Valid Target Candidates
 
 **Requirement:**
 
-The system shall identify which detected objects are valid candidates for target selection based on available spatial data, confidence, and configured eligibility rules.
+The system shall identify which detected objects are valid candidates for perception-level target selection based only on available spatial data, detection confidence, visibility or occlusion status, and measurement validity.
+
+The perception subsystem shall not determine robotic reachability, inverse-kinematic feasibility, collision-free motion, grasp feasibility, or actuator capability.
 
 **Source:**
 
-UC-01, SN-OPS-03, SN-CTRL-05, SN-MECH-04
+UC-01, SN-OPS-03, SN-CTRL-05, SN-MECH-04, DEC-007, DEC-009
 
 **Priority:**
 
@@ -600,7 +631,7 @@ Must
 
 **Verification method:**
 
-Run the system on synthetic scenes containing valid and invalid objects. Confirm that only objects satisfying the configured eligibility rules are marked as valid target candidates.
+Run the system on synthetic scenes containing objects with valid and invalid perception data. Confirm that only objects satisfying the documented perception-validity criteria are marked as target candidates and that no reachability or motion-planning calculation is required.
 ### FR-SELECT-02 — Apply a Documented Target-Selection Rule
 
 **Requirement:**
@@ -696,19 +727,22 @@ The controller-ready JSON shall include one record for each detected object cont
 
 - Object identifier
 - Object class
+- Instance segmentation mask reference or representation
 - Detection confidence
-- Spatial-validity status
-- Representative depth
-- XYZ position
-- Coordinate-frame identifier
-- Camera-to-object distance
+- Visibility, occlusion, or measurement-validity status
+- Representative camera-to-visible-object range
+- Camera-frame XYZ position
+- Arm-base-frame XYZ position
+- Coordinate-frame identifiers
 - Arm-to-object distance
 - Target-candidate status
 - Selected-target status
 
+The object record shall not imply complete reconstruction of hidden object surfaces or physical dimensions when those quantities have not been measured.
+
 **Source:**
 
-UC-01, SN-CTRL-01, SN-CTRL-02, SN-CTRL-03, SN-CTRL-04, SN-CTRL-06, SN-CTRL-07
+UC-01, SN-CTRL-01, SN-CTRL-02, SN-CTRL-03, SN-CTRL-04, SN-CTRL-06, SN-CTRL-07, DEC-005, DEC-006, DEC-007, DEC-008
 
 **Priority:**
 
@@ -716,7 +750,7 @@ Must
 
 **Verification method:**
 
-Run the system on a synthetic frame containing multiple objects. Confirm that each detected object has one corresponding JSON record and that all available required spatial fields are associated with the correct object identifier.
+Run the system on a synthetic frame containing multiple objects. Confirm that each detected object has one corresponding JSON record, that all available required spatial fields are associated with the correct object identifier, and that camera-frame and arm-base-frame positions are explicitly distinguished.
 ### FR-OUTPUT-04 — Include Measurement Units and Coordinate Frames
 
 **Requirement:**
@@ -899,15 +933,17 @@ Must
 **Verification method:**
 
 Run the evaluation pipeline on a fixed synthetic test set and confirm that the applicable precision, recall, and segmentation metrics are calculated from the recorded predictions and ground-truth annotations.
-### FR-EVAL-03 — Calculate Depth Error Metrics
+### FR-EVAL-03 — Calculate Object-Range Error Metrics
 
 **Requirement:**
 
-The system shall calculate depth-error metrics by comparing predicted representative object depth with corresponding Blender-generated ground-truth depth.
+The system shall calculate object-range error metrics by comparing the predicted representative camera-to-visible-object range with the corresponding Blender-generated ground-truth range.
+
+The evaluated range shall represent camera-to-visible-object distance and shall not be interpreted as the object’s physical depth dimension.
 
 **Source:**
 
-UC-02, SN-CV-04, SN-CV-05, SN-REV-03
+UC-02, SN-CV-04, SN-CV-05, SN-REV-03, DEC-006
 
 **Priority:**
 
@@ -915,7 +951,7 @@ Must
 
 **Verification method:**
 
-Run the evaluation pipeline on a fixed synthetic test set and confirm that per-object depth error and aggregate depth-error metrics are calculated from prediction and ground-truth pairs.
+Run the evaluation pipeline on a fixed synthetic test set and confirm that per-object range error and aggregate range-error metrics are calculated from predicted and Blender-generated ground-truth camera-to-visible-object ranges.
 ### FR-EVAL-04 — Calculate XYZ Position Error Metrics
 
 **Requirement:**
@@ -1122,6 +1158,25 @@ Must
 **Verification method:**
 
 Generate or inspect the dataset partitions and confirm that every scene-frame identifier appears in only one partition and that the partition assignment is recorded for reproducible evaluation.
+### FR-SYN-09 — Support Nominal Controlled Illumination and Lighting Variation
+
+**Requirement:**
+
+The synthetic-data pipeline shall define a documented nominal controlled-illumination configuration for the local manipulation workspace and shall support reasonable lighting variation during dataset generation.
+
+Lighting variation may include changes in intensity, direction, color temperature, or shadow conditions within documented bounds.
+
+**Source:**
+
+UC-03, SN-CV-01, SN-CV-04, DEC-010, DEC-012
+
+**Priority:**
+
+Must
+
+**Verification method:**
+
+Generate synthetic samples using the nominal lighting configuration and at least one documented lighting variation. Confirm that the exported scene metadata identifies the lighting configuration used and that dataset generation does not depend on one perfectly fixed illumination condition.
 ## 14. Error-Handling Requirements
 
 ### FR-ERROR-01 — Report Processing Errors Explicitly
@@ -1286,7 +1341,7 @@ Run the evaluation pipeline with predictions that contain valid detection result
 | Requirement group | Number of requirements |
 |---|---:|
 | FR-DATA | 6 |
-| FR-DET | 6 |
+| FR-DET | 7 |
 | FR-DEPTH | 6 |
 | FR-GEO | 5 |
 | FR-TRANS | 4 |
@@ -1295,9 +1350,9 @@ Run the evaluation pipeline with predictions that contain valid detection result
 | FR-OUTPUT | 6 |
 | FR-VIS | 5 |
 | FR-EVAL | 11 |
-| FR-SYN | 8 |
+| FR-SYN | 9 |
 | FR-ERROR | 5 |
-| **Total** | **70** |
+| **Total** | **72** |
 
 These functional requirements define the required behavior for the initial SmartTruck perception prototype.
 

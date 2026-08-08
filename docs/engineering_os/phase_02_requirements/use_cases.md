@@ -105,7 +105,7 @@ A new synchronized RGB frame, depth map, and required scene metadata become avai
 2. The system validates that the required camera and scene metadata are available.
 3. The system detects or segments visible packages and bins.
 4. The system assigns a unique identifier to each detected instance.
-5. The system extracts the image-space boundary or mask for each instance.
+5. The system extracts an instance segmentation mask for each detected object used for spatial processing; a bounding box may also be retained as auxiliary visualization or detection output.
 6. The system associates valid depth values with each detected instance.
 7. The system calculates a representative three-dimensional position for each valid object.
 8. The system transforms object positions into the required coordinate frame.
@@ -149,9 +149,15 @@ The system returns the detected objects but reports that no object satisfies the
 
 The object is marked uncertain and is excluded from target selection when its confidence is below the configured threshold.
 
-#### AF-07 — Object Outside the Conceptual Workspace
+#### AF-07 — Object Outside the Configured Local Perception Workspace
 
-The object remains in the perception output but is marked unavailable for target selection.
+The system may continue to report an object that is visible but outside the configured local manipulation/perception workspace.
+
+The object shall be marked unavailable for perception-level target selection because it is outside the validated local sensing region.
+
+This status shall not be interpreted as a robotic reachability determination.
+
+**Decision basis:** DEC-009, DEC-012
 
 #### AF-08 — Multiple Valid Targets
 
@@ -293,6 +299,7 @@ The user starts the synthetic-data export process using a valid Blender scene an
 - Mechanical-arm reference data is recorded.
 - File paths and metadata references are internally consistent.
 - The generated sample passes the required validation checks.
+- A nominal synthetic-scene lighting configuration is defined, with allowable lighting variation documented for dataset generation.
 ### Alternative and Failure Flows
 
 #### AF-03-01 — Blender Scene Validation Failure
