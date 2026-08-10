@@ -834,7 +834,7 @@ The repository shall avoid unnecessary duplication and unclear file placement.
 
 **Source:**
 
-SN-REV-02, SN-REV-05, SN-SW-01, SN-SW-04
+SN-REV-02, SN-REV-05, SN-REV-06, SN-SW-01, SN-SW-04
 
 **Priority:**
 
@@ -1217,7 +1217,7 @@ Public documentation and demonstrations shall make clear that:
 
 **Source:**
 
-SN-SAFE-01, SN-SAFE-04, SN-MECH-05, SN-REV-04, DEC-003, DEC-009
+SN-SAFE-01, SN-SAFE-04, SN-SAFE-05, SN-MECH-05, SN-REV-04, DEC-003, DEC-009
 
 **Priority:**
 
@@ -1245,7 +1245,7 @@ Any future connection to physical hardware shall require a separately designed a
 
 **Source:**
 
-SN-SAFE-01, SN-SAFE-04, SN-CTRL-06, SN-CTRL-07, SN-MECH-06, DEC-003, DEC-009
+SN-SAFE-01, SN-SAFE-04, SN-SAFE-05, SN-CTRL-06, SN-CTRL-07, SN-MECH-06, DEC-003, DEC-009
 
 **Priority:**
 

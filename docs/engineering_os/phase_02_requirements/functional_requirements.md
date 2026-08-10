@@ -227,7 +227,7 @@ The system shall compare each detection confidence value with a configurable min
 
 **Source:**
 
-UC-01, AF-06, SN-CTRL-07, SN-SW-03
+UC-01, AF-06, SN-SAFE-03, SN-CTRL-07, SN-SW-03
 
 **Priority:**
 
@@ -776,7 +776,7 @@ The controller-ready JSON shall represent invalid or unavailable spatial values 
 
 **Source:**
 
-UC-01, SN-OPS-04, SN-CTRL-07, SN-SW-06
+UC-01, SN-OPS-04, SN-SAFE-03, SN-CTRL-07, SN-SW-06
 
 **Priority:**
 
@@ -1221,7 +1221,7 @@ The system shall prevent any object with invalid required spatial data from bein
 
 **Source:**
 
-UC-01, AF-02, AF-04, AF-09, SN-CTRL-05, SN-CTRL-07, SN-MECH-04
+UC-01, AF-02, AF-04, AF-09, SN-SAFE-03, SN-CTRL-05, SN-CTRL-07, SN-MECH-04
 
 **Priority:**
 
