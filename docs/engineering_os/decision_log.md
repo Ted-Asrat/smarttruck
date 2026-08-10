@@ -95,3 +95,499 @@ Physical actuation, grasp execution, and complete motion planning will remain co
 - Mechanical-arm geometry may remain simplified.
 - The project will not claim physical unloading capability.
 - Future work may add grasping, motion planning, and hardware integration after the perception pipeline is validated.
+
+---
+
+## DEC-004 — Confirm RGB-D spatial perception as the primary MVP architecture
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+Phase 1 established the shift from segmentation-centered perception toward spatial perception.
+
+During Phase 2 refinement, the required MVP perception architecture was clarified further.
+
+Instance segmentation alone can identify visible object regions, but the simulated controller also requires object-associated depth, three-dimensional position, coordinate transformation, distance, validity information, and structured output.
+
+The previous Detectron2 experiment remains useful as evidence of an earlier two-dimensional perception approach and should not be discarded.
+
+### Decision
+
+The primary SmartTruck MVP perception architecture will combine:
+
+- RGB scene information
+- Instance segmentation
+- Object-associated depth
+- RGB-D back-projection or equivalent three-dimensional reconstruction
+- Camera-frame object position
+- Coordinate transformation
+- Arm-base-frame object position
+- Arm-to-object distance
+- Confidence and validity information
+- Controller-ready structured output
+
+The previous Detectron2 work will be retained as an initial baseline experiment rather than used as the complete perception architecture.
+
+### Consequences
+
+- Instance segmentation remains an important subsystem but is not sufficient by itself.
+- Depth processing and three-dimensional geometry remain mandatory MVP components.
+- Camera and arm coordinate frames must be explicitly defined.
+- Blender ground truth will be used to validate spatial predictions.
+- Detectron2 results may be reported as historical baseline evidence.
+- The final portfolio narrative will emphasize spatial perception rather than segmentation alone.
+---
+
+## DEC-005 — Use instance segmentation masks for object-depth association
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+Bounding boxes include background pixels and potentially portions of nearby objects.
+
+Using the full bounding-box region for depth association can contaminate the depth samples used to estimate an object’s spatial position.
+
+Instance segmentation masks provide a tighter object-specific image region and are therefore better suited for associating depth measurements with individual packages and bins.
+
+### Decision
+
+Instance segmentation masks will be the required object boundary for depth association in the SmartTruck MVP.
+
+Bounding boxes may still be retained for:
+
+- Visualization
+- Auxiliary detection output
+- Debugging
+- Model comparison
+
+Depth values used for spatial calculations shall be sampled from the object’s segmentation-mask region rather than from the entire bounding-box region.
+
+### Consequences
+
+- The MVP perception pipeline requires instance masks for spatial processing.
+- Functional requirements that currently allow either a mask or bounding box for depth association must be reconciled.
+- Bounding boxes remain optional secondary outputs.
+- Depth-validity and depth-coverage calculations will operate on mask-associated pixels.
+---
+
+## DEC-006 — Distinguish object range from full physical package dimensions
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+The term "depth" can refer to different concepts.
+
+In the SmartTruck perception pipeline, the representative depth measurement is the camera-to-visible-object range derived from the RGB-D data.
+
+This is different from reconstructing the package's complete physical length, width, and depth, especially when some surfaces are hidden or occluded.
+
+Requiring complete object reconstruction for the MVP would add unnecessary shape-completion and hidden-surface inference work.
+
+### Decision
+
+For the SmartTruck MVP:
+
+- Representative object depth means camera-to-visible-object range.
+- Spatial calculations will use visible and measurable object geometry.
+- Complete physical length, width, and depth reconstruction is not required.
+- Hidden dimensions and hidden surfaces do not need to be inferred.
+- Full shape completion and hidden-surface reconstruction are deferred to future work.
+
+Known Blender object dimensions may still be exported as ground-truth metadata for evaluation or later experimentation.
+
+### Consequences
+
+- Depth requirements must use clear terminology distinguishing range from physical dimensions.
+- The MVP will not claim complete 3D reconstruction of partially occluded packages.
+- Visible surface geometry and approximate visible dimensions may be treated as secondary outputs.
+- Ground-truth object dimensions may exist even when the perception system does not attempt to predict them.
+---
+
+## DEC-007 — Focus MVP spatial outputs on visible and measurable geometry
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+The SmartTruck MVP does not require complete object reconstruction.
+
+The perception subsystem should prioritize measurements that can be obtained reliably from visible RGB-D information and that are useful to a downstream controller.
+
+Visible surface geometry, orientation, and approximate visible dimensions may provide useful additional information, but they are not required to prove the core spatial-perception workflow.
+
+### Decision
+
+The primary MVP perception outputs will include, when valid:
+
+- Object identifier
+- Object class
+- Instance segmentation mask
+- Detection confidence
+- Object-associated range/depth
+- Camera-frame three-dimensional position
+- Arm-base-frame three-dimensional position
+- Arm-to-object distance
+- Visibility, occlusion, or validity status
+- Controller-ready structured output
+
+The following may be implemented as secondary or **Should** capabilities:
+
+- Visible-surface geometry
+- Visible-surface orientation
+- Approximate visible dimensions
+
+Complete hidden-object geometry and full-object reconstruction are not required for the MVP.
+
+### Consequences
+
+- Functional requirements will prioritize validated spatial position and distance over complete object reconstruction.
+- Visible-surface information may be added when it materially improves target interpretation or portfolio evidence.
+- Missing hidden geometry will not automatically make an otherwise valid visible-object measurement invalid.
+- Evaluation metrics will focus primarily on detection, range/depth, three-dimensional position, and arm-relative distance.
+---
+
+## DEC-008 — Make camera-to-arm coordinate transformation explicit
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+RGB-D back-projection initially produces object coordinates in the camera coordinate frame.
+
+A robotic controller cannot directly use those coordinates unless they are transformed into a coordinate frame meaningful to the mechanical system.
+
+For the SmartTruck MVP, the mechanical-arm base frame is the primary controller-facing spatial reference.
+
+Blender can provide known camera, arm, object, and world poses for synthetic ground truth and validation.
+
+### Decision
+
+The SmartTruck perception pipeline shall:
+
+- Back-project valid RGB-D measurements into the camera coordinate frame.
+- Use known or calibrated extrinsic transformation data.
+- Transform valid object positions from the camera frame into the mechanical-arm base frame.
+- Preserve the source frame, destination frame, units, and transformation metadata.
+- Use Blender-known poses as synthetic ground truth for validating the transformation pipeline.
+
+### Consequences
+
+- Camera-frame XYZ and arm-base-frame XYZ are distinct outputs.
+- Coordinate transformation becomes an explicit subsystem rather than an implied calculation.
+- Camera extrinsic calibration or equivalent known transformation data is required.
+- Arm-to-object distance calculations shall use compatible coordinates in the arm-base frame.
+- Transformation failures must invalidate downstream arm-relative calculations rather than produce misleading values.
+---
+
+## DEC-009 — Keep robotic reachability outside the perception subsystem
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+The perception subsystem can estimate object geometry, position, distance, confidence, and validity.
+
+Determining whether a robotic arm can actually reach, grasp, and move to an object requires additional robotics capabilities such as inverse kinematics, collision checking, motion planning, grasp planning, and actuator control.
+
+Including these responsibilities inside the perception subsystem would blur system boundaries and expand the MVP scope.
+
+### Decision
+
+The SmartTruck perception subsystem will report:
+
+- Object geometry that is visible and measurable
+- Camera-frame position
+- Arm-base-frame position
+- Arm-to-object distance
+- Confidence
+- Visibility or occlusion state
+- Spatial validity
+
+The perception subsystem will not determine robotic reachability.
+
+The following remain responsibilities of a future controller or robotics layer:
+
+- Reachability analysis
+- Inverse kinematics
+- Collision avoidance
+- Motion planning
+- Grasp execution
+- Actuator commands
+
+### Consequences
+
+- Target-selection logic in the perception MVP must not claim physical reachability unless a separate simulated rule is explicitly introduced later.
+- Requirements using terms such as `reachable object` must be reviewed and clarified.
+- Perception outputs may support future reachability analysis without implementing it.
+---
+
+## DEC-010 — Use controlled illumination as the nominal operating condition
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+RGB perception quality depends on scene illumination.
+
+The conceptual SmartTruck platform can provide its own lighting near the local manipulation workspace instead of relying entirely on uncontrolled ambient trailer lighting.
+
+However, training and validation against only one perfectly fixed lighting condition could make the perception system overly dependent on a narrow synthetic appearance.
+
+### Decision
+
+Controlled illumination will be treated as the nominal operating condition for the SmartTruck MVP.
+
+The synthetic-data environment shall:
+
+- Define a documented nominal lighting configuration.
+- Represent lighting appropriate to the local manipulation workspace.
+- Include reasonable variations in intensity, direction, color temperature, or shadow conditions during training and evaluation.
+- Avoid assuming that every RGB image will have exactly identical illumination.
+
+Exact lamp hardware, power requirements, mounting design, and industrial illumination specifications are not required for the MVP.
+
+### Consequences
+
+- Blender scene generation will require a repeatable nominal lighting configuration.
+- Lighting variation becomes part of synthetic-data robustness testing.
+- The system does not need to solve unrestricted low-light perception for the initial release.
+- Future hardware design may define specific illumination components and specifications.
+---
+
+## DEC-011 — Use Python as the MVP implementation language
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+The SmartTruck MVP requires rapid experimentation across Blender integration, computer vision, depth processing, three-dimensional geometry, evaluation, and machine-learning tooling.
+
+Python provides direct access to the primary tools expected for the MVP, including:
+
+- Blender Python API
+- OpenCV
+- Open3D
+- NumPy
+- Machine-learning frameworks
+- Evaluation and visualization libraries
+- JSON and data-processing utilities
+
+Introducing C++ solely to make the portfolio appear more advanced would increase implementation overhead without addressing a demonstrated performance bottleneck.
+
+### Decision
+
+Python will be the primary implementation language for the SmartTruck MVP.
+
+C++ will not be introduced unless a future component has a technically justified requirement such as:
+
+- Real-time performance
+- Low-level sensor integration
+- Actuator or controller integration
+- Deployment constraints
+- Performance-critical processing
+
+### Consequences
+
+- MVP development will prioritize correctness, validation, modularity, and iteration speed.
+- Blender automation and perception code may share a Python-based toolchain.
+- Performance measurements will still be recorded where relevant.
+- C++ remains a future engineering option rather than a portfolio requirement.
+---
+
+## DEC-012 — Use a local manipulation workspace for perception
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+The conceptual SmartTruck mechanical frame moves progressively into the trailer during unloading.
+
+Because the perception system operates near the mechanical arms, the MVP does not need a single sensor to observe and measure the entire trailer interior from the entrance.
+
+Imposing whole-trailer long-range sensing would add unnecessary sensor-range, occlusion, calibration, and validation requirements that do not support the current manipulation-focused scope.
+
+### Decision
+
+The SmartTruck MVP perception system will primarily observe the local manipulation workspace surrounding the mechanical arms.
+
+The system will:
+
+- Detect and measure objects within the configured local perception workspace.
+- Use camera placement appropriate to the nearby manipulation region.
+- Evaluate object range and spatial accuracy within that local workspace.
+- Allow the conceptual mechanical frame to move progressively through the trailer.
+
+Whole-trailer perception from a single fixed entrance sensor is not required for the MVP.
+
+### Consequences
+
+- Sensor-range requirements will be based on the local manipulation workspace rather than full trailer length.
+- Synthetic scenes should emphasize realistic nearby package arrangements and occlusions.
+- Camera placement and validation distances can remain aligned with the arm workspace.
+- Future versions may add wider-area sensing or multi-camera coverage if justified.
+---
+
+## DEC-013 — Use Blender as both simulation environment and ground-truth source
+
+**Date:** 2026-08-07
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+The SmartTruck MVP requires synchronized perception inputs and reliable ground-truth spatial data for quantitative validation.
+
+Blender can provide both the simulated scene and the exact scene metadata needed to evaluate predicted depth, three-dimensional position, coordinate transformations, and arm-relative distance.
+
+### Decision
+
+Blender will serve as both:
+
+1. The synthetic simulation environment.
+2. The authoritative ground-truth source for controlled MVP validation.
+
+Synthetic samples should support synchronized export of:
+
+- RGB images
+- Depth maps
+- Instance segmentation masks
+- Camera intrinsics
+- Camera pose
+- Object identifiers
+- Object classes
+- Ground-truth object positions
+- Known object dimensions
+- Mechanical-arm base pose or reference
+- Coordinate-frame metadata
+- Scene and frame identifiers
+
+### Consequences
+
+- Predicted spatial outputs can be compared directly with known synthetic ground truth.
+- Dataset generation must preserve synchronization between imagery and metadata.
+- Ground-truth coordinate frames and units must be documented.
+- Blender object dimensions may be exported even when full physical-dimension prediction is outside the MVP.
+- Evaluation will prioritize controlled quantitative validation before broader real-image claims.
+
+---
+
+## DEC-014 — Make the repository authoritative for Engineering OS continuity
+
+**Date:** 2026-08-10
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+SmartTruck development may continue across multiple ChatGPT sessions or developer work sessions.
+
+Conversational context can become incomplete, stale, uncertain, or inconsistent with the actual repository state.
+
+Relying on conversational memory as the primary continuity mechanism could cause completed work to be regenerated, approved decisions to be contradicted, incorrect branches or tasks to be resumed, or implementation to drift from requirements and scope.
+
+A lightweight repository-based continuity mechanism is therefore required.
+
+### Decision
+
+The SmartTruck repository will be the authoritative source for Engineering OS project continuity.
+
+The project will maintain:
+
+- `docs/engineering_os/project_state.md` as a concise active-state checkpoint.
+- `docs/engineering_os/workflow.md` as the Engineering OS execution and self-check protocol.
+- Pre-task and post-task self-checks around meaningful engineering work.
+- Requirement and decision tracing before implementation.
+- Verification or test definition before executable implementation when practical.
+- Explicit recovery from repository artifacts whenever conversational context is incomplete, stale, uncertain, or conflicting.
+
+For executable work, Engineering OS will use a TDD-adjacent loop rather than claiming that every project artifact follows literal unit-test-first TDD.
+
+If repository evidence conflicts with conversational memory, repository evidence takes precedence and implementation shall stop until authoritative context has been reloaded.
+
+Executable self-check automation and CI enforcement are deferred until the manual protocol has proven useful and a later engineering phase justifies them.
+
+### Consequences
+
+- New sessions can recover current project context directly from the repository.
+- Completed phase artifacts shall not be regenerated merely because conversation history is unavailable.
+- Meaningful tasks will begin with repository, requirement, decision, scope, and verification checks.
+- Meaningful tasks will end with verification, diff review, consistency checks, and project-state updates when applicable.
+- `project_state.md` becomes part of normal Engineering OS state maintenance.
+- The workflow remains lightweight and manual for now.
+- Existing approved phase tags remain unchanged.
+- Phase 2 continues from its current state after this infrastructure update, with the requirements traceability matrix as the next requirements artifact.
+
+---
+
+## DEC-015 — Define Phase 3 as System Architecture and Interface Design
+
+**Date:** 2026-08-10
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+Phase 2 has established stakeholder needs, use cases, functional requirements, non-functional requirements, and bidirectional requirements traceability.
+
+The repository did not previously define the Engineering OS phase that follows requirements analysis.
+
+Beginning implementation directly from the requirements would skip an explicit architecture and interface-design step and increase the risk of inconsistent subsystem boundaries, data contracts, coordinate-frame handling, configuration structure, and verification planning.
+
+### Decision
+
+The next Engineering OS phase shall be:
+
+**Phase 3 — System Architecture and Interface Design**
+
+Phase 3 will translate the approved Phase 2 requirements into an implementation-ready system design.
+
+Phase 3 shall define, as applicable:
+
+- Major MVP subsystem boundaries
+- Responsibilities of each subsystem
+- End-to-end perception data flow
+- Module and package organization
+- Input and output interfaces
+- Controller-ready output schema
+- Synthetic-data and ground-truth interfaces
+- Coordinate frames and transformation relationships
+- Units and spatial-data conventions
+- Configuration structure
+- Error, validity, and uncertainty propagation
+- Evaluation interfaces
+- Requirement-to-component traceability
+- Architecture-level verification planning
+
+Phase 3 shall not implement the perception pipeline.
+
+Physical actuation, robotic reachability, inverse kinematics, collision avoidance, motion planning, grasp execution, and safety-rated control remain outside the current MVP architecture boundary except where future integration interfaces must be documented.
+
+### Consequences
+
+- Phase 2 may authorize progression into a formally defined architecture phase once its gate is approved.
+- Implementation will not begin until the relevant Phase 3 architecture and interfaces are defined and reviewed.
+- Phase 3 artifacts must remain traceable to approved Phase 2 requirements and decisions.
+- Interface definitions must preserve explicit coordinate frames, units, validity information, and uncertainty handling.
+- The architecture must maintain the perception-plus-simulated-controller boundary established by prior decisions.
+- Phase 3 shall prepare the project for a later implementation phase without prematurely expanding scope.
