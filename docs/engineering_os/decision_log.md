@@ -537,3 +537,57 @@ Executable self-check automation and CI enforcement are deferred until the manua
 - The workflow remains lightweight and manual for now.
 - Existing approved phase tags remain unchanged.
 - Phase 2 continues from its current state after this infrastructure update, with the requirements traceability matrix as the next requirements artifact.
+
+---
+
+## DEC-015 — Define Phase 3 as System Architecture and Interface Design
+
+**Date:** 2026-08-10
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+Phase 2 has established stakeholder needs, use cases, functional requirements, non-functional requirements, and bidirectional requirements traceability.
+
+The repository did not previously define the Engineering OS phase that follows requirements analysis.
+
+Beginning implementation directly from the requirements would skip an explicit architecture and interface-design step and increase the risk of inconsistent subsystem boundaries, data contracts, coordinate-frame handling, configuration structure, and verification planning.
+
+### Decision
+
+The next Engineering OS phase shall be:
+
+**Phase 3 — System Architecture and Interface Design**
+
+Phase 3 will translate the approved Phase 2 requirements into an implementation-ready system design.
+
+Phase 3 shall define, as applicable:
+
+- Major MVP subsystem boundaries
+- Responsibilities of each subsystem
+- End-to-end perception data flow
+- Module and package organization
+- Input and output interfaces
+- Controller-ready output schema
+- Synthetic-data and ground-truth interfaces
+- Coordinate frames and transformation relationships
+- Units and spatial-data conventions
+- Configuration structure
+- Error, validity, and uncertainty propagation
+- Evaluation interfaces
+- Requirement-to-component traceability
+- Architecture-level verification planning
+
+Phase 3 shall not implement the perception pipeline.
+
+Physical actuation, robotic reachability, inverse kinematics, collision avoidance, motion planning, grasp execution, and safety-rated control remain outside the current MVP architecture boundary except where future integration interfaces must be documented.
+
+### Consequences
+
+- Phase 2 may authorize progression into a formally defined architecture phase once its gate is approved.
+- Implementation will not begin until the relevant Phase 3 architecture and interfaces are defined and reviewed.
+- Phase 3 artifacts must remain traceable to approved Phase 2 requirements and decisions.
+- Interface definitions must preserve explicit coordinate frames, units, validity information, and uncertainty handling.
+- The architecture must maintain the perception-plus-simulated-controller boundary established by prior decisions.
+- Phase 3 shall prepare the project for a later implementation phase without prematurely expanding scope.
