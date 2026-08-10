@@ -489,3 +489,51 @@ Synthetic samples should support synchronized export of:
 - Ground-truth coordinate frames and units must be documented.
 - Blender object dimensions may be exported even when full physical-dimension prediction is outside the MVP.
 - Evaluation will prioritize controlled quantitative validation before broader real-image claims.
+
+---
+
+## DEC-014 — Make the repository authoritative for Engineering OS continuity
+
+**Date:** 2026-08-10
+**Status:** Approved
+**Phase:** Phase 2 — Requirements Analysis
+
+### Context
+
+SmartTruck development may continue across multiple ChatGPT sessions or developer work sessions.
+
+Conversational context can become incomplete, stale, uncertain, or inconsistent with the actual repository state.
+
+Relying on conversational memory as the primary continuity mechanism could cause completed work to be regenerated, approved decisions to be contradicted, incorrect branches or tasks to be resumed, or implementation to drift from requirements and scope.
+
+A lightweight repository-based continuity mechanism is therefore required.
+
+### Decision
+
+The SmartTruck repository will be the authoritative source for Engineering OS project continuity.
+
+The project will maintain:
+
+- `docs/engineering_os/project_state.md` as a concise active-state checkpoint.
+- `docs/engineering_os/workflow.md` as the Engineering OS execution and self-check protocol.
+- Pre-task and post-task self-checks around meaningful engineering work.
+- Requirement and decision tracing before implementation.
+- Verification or test definition before executable implementation when practical.
+- Explicit recovery from repository artifacts whenever conversational context is incomplete, stale, uncertain, or conflicting.
+
+For executable work, Engineering OS will use a TDD-adjacent loop rather than claiming that every project artifact follows literal unit-test-first TDD.
+
+If repository evidence conflicts with conversational memory, repository evidence takes precedence and implementation shall stop until authoritative context has been reloaded.
+
+Executable self-check automation and CI enforcement are deferred until the manual protocol has proven useful and a later engineering phase justifies them.
+
+### Consequences
+
+- New sessions can recover current project context directly from the repository.
+- Completed phase artifacts shall not be regenerated merely because conversation history is unavailable.
+- Meaningful tasks will begin with repository, requirement, decision, scope, and verification checks.
+- Meaningful tasks will end with verification, diff review, consistency checks, and project-state updates when applicable.
+- `project_state.md` becomes part of normal Engineering OS state maintenance.
+- The workflow remains lightweight and manual for now.
+- Existing approved phase tags remain unchanged.
+- Phase 2 continues from its current state after this infrastructure update, with the requirements traceability matrix as the next requirements artifact.
