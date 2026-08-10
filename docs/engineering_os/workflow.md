@@ -145,6 +145,19 @@ Phase tags shall only be created after the applicable phase gate is approved and
 
 Existing approved tags shall not be rewritten.
 
+### Git Naming Convention
+
+From Phase 2 onward:
+
+- Individual artifact commits shall use concise, descriptive messages that identify the artifact or change being committed.
+- Phase-gate commits shall identify the specific phase deliverable being approved rather than using generic Engineering OS wording.
+- The canonical Phase 2 gate commit message is `docs: approve phase 2 requirements gate`.
+- After Phase 2 gate approval, the canonical non-fast-forward merge message is `merge: approve phase 2 requirements baseline`.
+- The approved Phase 2 baseline shall be marked with the annotated tag `phase-2-v0.2` using the message `SmartTruck Phase 2 requirements baseline approved`.
+- The phrase `Engineering OS` shall be reserved for commits that actually modify the Engineering OS workflow, continuity protocol, self-check mechanism, or related process infrastructure.
+- Existing commits and Phase 1 history shall not be amended, rebased, recreated, or otherwise rewritten solely to conform to this naming convention.
+- Phase 2 commits and its already-created merge commit that predate this convention remain valid historical records; the approved Phase 2 baseline tag shall identify the corresponding integrated Phase 2 baseline without rewriting those commits.
+
 ---
 
 ## 6. Project State Checkpoint
