@@ -591,3 +591,46 @@ Physical actuation, robotic reachability, inverse kinematics, collision avoidanc
 - Interface definitions must preserve explicit coordinate frames, units, validity information, and uncertainty handling.
 - The architecture must maintain the perception-plus-simulated-controller boundary established by prior decisions.
 - Phase 3 shall prepare the project for a later implementation phase without prematurely expanding scope.
+
+---
+
+## DEC-016 — Define representative object range as Euclidean camera-to-visible-object range
+
+**Date:** 2026-08-14
+**Status:** Approved
+**Phase:** Phase 3 — System Architecture and Interface Design
+
+### Context
+
+Phase 2 defines the SmartTruck representative spatial measurement as a camera-to-visible-object range derived from valid instance-mask-associated RGB-D data.
+
+The approved requirements and prior decisions distinguish this quantity from a package's complete physical dimensions, but they do not explicitly state whether the range is:
+
+- Axial depth measured along the camera optical axis, or
+- Euclidean distance from the camera optical center to visible object geometry
+
+These quantities differ away from the optical axis and require different back-projection behavior.
+
+Leaving the distinction implicit would create ambiguity in camera-frame reconstruction, synthetic ground-truth generation, evaluation, and later RGB-D integration.
+
+### Decision
+
+For the SmartTruck MVP:
+
+- `representative_range` shall mean Euclidean camera-to-visible-object range.
+- The range shall represent straight-line physical distance from the camera optical center to the applicable representative visible-object geometry.
+- `representative_range` shall not be assumed to equal camera-frame `Z_c`.
+- Raw RGB-D data may provide axial depth, Euclidean range, or another documented spatial measurement.
+- Source measurement semantics shall be identified explicitly.
+- When source measurements do not already use the SmartTruck Euclidean-range convention, conversion shall be explicit before the normalized value is reported as `representative_range`.
+- Camera-frame back-projection shall use equations consistent with the actual source measurement semantics.
+- The exact object-level estimator used to select or aggregate representative visible-object geometry remains an implementation decision and shall be documented separately.
+
+### Consequences
+
+- `coordinate_systems.md` shall define both axial-depth and Euclidean-range back-projection semantics.
+- Camera-frame reconstruction shall not silently substitute `representative_range` for `Z_c`.
+- Synthetic ground truth shall use the same Euclidean-range meaning when evaluating `representative_range`.
+- Depth-source adapters shall preserve source measurement semantics and perform explicit conversion where required.
+- Evaluation shall compare predicted and ground-truth range only when their spatial meanings and units are compatible.
+- Existing Phase 2 requirements remain valid because this decision clarifies the previously unspecified meaning of camera-to-visible-object range without changing the approved visible-geometry scope.
