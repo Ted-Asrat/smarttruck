@@ -591,3 +591,147 @@ Physical actuation, robotic reachability, inverse kinematics, collision avoidanc
 - Interface definitions must preserve explicit coordinate frames, units, validity information, and uncertainty handling.
 - The architecture must maintain the perception-plus-simulated-controller boundary established by prior decisions.
 - Phase 3 shall prepare the project for a later implementation phase without prematurely expanding scope.
+
+---
+
+## DEC-016 — Define representative object range as Euclidean camera-to-visible-object range
+
+**Date:** 2026-08-14
+**Status:** Approved
+**Phase:** Phase 3 — System Architecture and Interface Design
+
+### Context
+
+Phase 2 defines the SmartTruck representative spatial measurement as a camera-to-visible-object range derived from valid instance-mask-associated RGB-D data.
+
+The approved requirements and prior decisions distinguish this quantity from a package's complete physical dimensions, but they do not explicitly state whether the range is:
+
+- Axial depth measured along the camera optical axis, or
+- Euclidean distance from the camera optical center to visible object geometry
+
+These quantities differ away from the optical axis and require different back-projection behavior.
+
+Leaving the distinction implicit would create ambiguity in camera-frame reconstruction, synthetic ground-truth generation, evaluation, and later RGB-D integration.
+
+### Decision
+
+For the SmartTruck MVP:
+
+- `representative_range` shall mean Euclidean camera-to-visible-object range.
+- The range shall represent straight-line physical distance from the camera optical center to the applicable representative visible-object geometry.
+- `representative_range` shall not be assumed to equal camera-frame `Z_c`.
+- Raw RGB-D data may provide axial depth, Euclidean range, or another documented spatial measurement.
+- Source measurement semantics shall be identified explicitly.
+- When source measurements do not already use the SmartTruck Euclidean-range convention, conversion shall be explicit before the normalized value is reported as `representative_range`.
+- Camera-frame back-projection shall use equations consistent with the actual source measurement semantics.
+- The exact object-level estimator used to select or aggregate representative visible-object geometry remains an implementation decision and shall be documented separately.
+
+### Consequences
+
+- `coordinate_systems.md` shall define both axial-depth and Euclidean-range back-projection semantics.
+- Camera-frame reconstruction shall not silently substitute `representative_range` for `Z_c`.
+- Synthetic ground truth shall use the same Euclidean-range meaning when evaluating `representative_range`.
+- Depth-source adapters shall preserve source measurement semantics and perform explicit conversion where required.
+- Evaluation shall compare predicted and ground-truth range only when their spatial meanings and units are compatible.
+- Existing Phase 2 requirements remain valid because this decision clarifies the previously unspecified meaning of camera-to-visible-object range without changing the approved visible-geometry scope.
+
+---
+
+## DEC-017 — Define Phase 4 as MVP Implementation and Verification
+
+**Date:** 2026-08-17
+**Status:** Approved
+**Phase:** Phase 3 — System Architecture and Interface Design
+
+### Context
+
+Phase 3 has translated the approved Phase 2 requirements into an implementation-ready architecture consisting of:
+
+- Major MVP subsystem boundaries
+- End-to-end perception data flow
+- Module and package organization
+- Interface contracts
+- Controller-ready output contracts
+- Coordinate-frame and unit conventions
+- Camera back-projection semantics
+- Camera-to-arm-base transformation semantics
+- Synthetic ground-truth interfaces
+- Evaluation interfaces
+- Validity, failure, and uncertainty behavior
+- Architecture-level requirement and decision traceability
+
+`DEC-015` intentionally prohibited perception implementation during Phase 3 and stated that Phase 3 would prepare the project for a later implementation phase.
+
+The Phase 3 gate therefore requires an explicitly defined next phase before implementation can be authorized.
+
+### Decision
+
+The next Engineering OS phase shall be:
+
+**Phase 4 — MVP Implementation and Verification**
+
+Phase 4 will implement the approved SmartTruck perception MVP using the Phase 2 requirements and Phase 3 architecture as the governing baseline.
+
+Phase 4 shall implement, as applicable:
+
+- Modular Python package structure defined by the approved architecture
+- Scene and RGB-D input handling
+- Object detection and instance-segmentation integration
+- Instance-mask-based depth association
+- Representative visible-object range calculation
+- Camera-frame spatial reconstruction
+- Camera-to-arm-base coordinate transformation
+- Camera-relative and arm-relative distance calculation
+- Perception-level target selection
+- Controller-ready structured output
+- Synthetic Blender data and ground-truth adapters
+- Configuration loading and validation
+- Validity, error, and unavailable-value propagation
+- Unit, frame, calibration, and transformation validation
+- Automated tests and verification checks
+- Requirement-to-implementation and requirement-to-evidence traceability
+
+Phase 4 shall use a TDD-adjacent implementation loop:
+
+1. Identify the governing requirement, decision, and architecture contract.
+2. Define the applicable verification or test before or alongside implementation when practical.
+3. Implement the smallest coherent behavior.
+4. Run focused verification.
+5. Run applicable regression checks.
+6. Review the diff and scope.
+7. Record evidence and update traceability when evidence actually exists.
+
+Phase 4 may use controlled Blender-generated ground truth for quantitative verification of implemented spatial behavior.
+
+Real images or recorded observations may be used for qualitative or separately supported evaluation, but shall not be represented as equivalent quantitative spatial-accuracy evidence without an independent documented ground-truth method.
+
+Phase 4 shall not expand the MVP into physical robotic control.
+
+The following remain outside the Phase 4 implementation boundary:
+
+- Robotic reachability determination
+- Inverse kinematics
+- Collision avoidance
+- Motion planning
+- Grasp execution
+- Actuator control
+- Safety-rated robot control
+- Physical autonomous unloading
+- Whole-trailer autonomous perception from a single fixed entrance sensor
+- Complete hidden-surface reconstruction
+- Complete physical package-dimension recovery
+
+### Consequences
+
+- Phase 3 may authorize progression into Phase 4 after the Phase 3 gate is approved.
+- Perception implementation may begin only after that gate approval.
+- Phase 2 requirements remain authoritative unless changed through controlled Engineering OS decision and requirements updates.
+- Phase 3 architecture, interface contracts, coordinate conventions, and traceability become the implementation design baseline.
+- Implementation shall remain traceable to applicable requirements and engineering decisions.
+- Tests and verification evidence shall be preserved rather than inferred from successful implementation alone.
+- Synthetic quantitative evidence and real or recorded observations shall remain explicitly distinguished.
+- Controller-ready output shall remain separate from physical actuator commands.
+- Target selection shall not imply robotic reachability or grasp feasibility.
+- Public-facing project material shall remain employer-neutral.
+- Operational, ergonomic, safety, real-time, and physical-performance claims shall require appropriate measured evidence before being presented as verified outcomes.
+- Later implementation evidence shall update the applicable traceability records as it becomes available.
