@@ -735,3 +735,47 @@ The following remain outside the Phase 4 implementation boundary:
 - Public-facing project material shall remain employer-neutral.
 - Operational, ergonomic, safety, real-time, and physical-performance claims shall require appropriate measured evidence before being presented as verified outcomes.
 - Later implementation evidence shall update the applicable traceability records as it becomes available.
+
+---
+
+## DEC-018 — Require normalized Euclidean-range input at the core depth-association boundary
+
+**Date:** 2026-08-17
+**Status:** Approved
+**Phase:** Phase 4 — MVP Implementation and Verification
+
+### Context
+
+`DEC-016` defines SmartTruck `representative_range` as Euclidean camera-to-visible-object range.
+
+Approved Phase 3 spatial conventions also require raw source measurement semantics to remain explicit and state that depth-source adapters shall perform explicit conversion when a source provides different semantics, such as axial depth.
+
+The first Phase 4 depth-association implementation must therefore avoid silently treating an arbitrary RGB-D depth value as Euclidean range.
+
+Mixing source-specific axial-depth conversion directly into the core mask-association and representative-range logic would also couple that logic to camera calibration and source-specific behavior unnecessarily.
+
+### Decision
+
+For the initial Phase 4 depth-association implementation:
+
+- The core depth-association boundary shall accept spatial samples that have already been normalized to Euclidean-range semantics.
+- The canonical normalized physical unit shall be meters.
+- Input measurement semantics shall remain explicit and shall identify the normalized samples as Euclidean range.
+- The core depth-association logic shall not silently reinterpret axial depth as Euclidean range.
+- A source that provides axial depth or another spatial-measurement meaning shall require a depth-source adapter or equivalent explicit normalization step before those samples enter the core representative-range calculation.
+- Source measurement semantics, source unit, normalized semantics, normalized unit, and applicable conversion information shall remain traceable where conversion occurs.
+- The first depth-association slice may reject unsupported non-Euclidean source semantics rather than implementing axial-depth conversion prematurely.
+- Axial-depth-to-Euclidean-range conversion shall be implemented and verified in a dedicated adapter or normalization slice before such input is accepted as normalized SmartTruck range data.
+
+This decision does not yet select the object-level estimator used to reduce valid mask-associated Euclidean-range samples to one `representative_range`.
+
+That estimator remains a separate Phase 4 implementation decision.
+
+### Consequences
+
+- Core depth-association tests can verify mask association, invalid-value rejection, coverage, validity, units, and representative-range aggregation without silently depending on camera geometry.
+- Camera calibration remains required where raw source semantics require geometry-dependent conversion and for later camera-frame XYZ reconstruction.
+- Source adapters remain responsible for preserving raw measurement meaning and performing explicit conversion when required.
+- The core depth-association implementation can initially support normalized Euclidean-range data only and fail explicitly for unsupported semantics.
+- `representative_range` remains consistent with `DEC-016`.
+- No axial-depth value may enter the normal prediction path labeled as Euclidean `representative_range` without an explicit documented conversion.
