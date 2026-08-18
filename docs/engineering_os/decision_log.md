@@ -779,3 +779,55 @@ That estimator remains a separate Phase 4 implementation decision.
 - The core depth-association implementation can initially support normalized Euclidean-range data only and fail explicitly for unsupported semantics.
 - `representative_range` remains consistent with `DEC-016`.
 - No axial-depth value may enter the normal prediction path labeled as Euclidean `representative_range` without an explicit documented conversion.
+
+---
+
+## DEC-019 — Use a median-range observed pixel as the representative visible-object point
+
+**Date:** 2026-08-17
+**Status:** Approved
+**Phase:** Phase 4 — MVP Implementation and Verification
+
+### Context
+
+The approved architecture requires one representative camera-to-visible-object range and one representative camera-frame XYZ position.
+
+Phase 3 deliberately leaves the exact object-level estimator to implementation, but requires the estimator to be documented, deterministic, based on valid instance-mask-associated observations, and consistent with visible geometry.
+
+Phase 3 also states that `representative_range` and `position_camera` should describe compatible representative visible-object geometry. Using the same observed image-space point for both values provides the clearest geometric consistency.
+
+A simple arithmetic aggregate of range values could produce a numeric value that does not correspond to any actual visible pixel. Likewise, choosing independent range and XYZ estimators could make their geometric relationship ambiguous.
+
+### Decision
+
+For the initial SmartTruck MVP:
+
+- Candidate samples shall come only from valid instance-mask-associated observations.
+- Candidate spatial values shall already use normalized Euclidean-range semantics according to `DEC-018`.
+- The conventional median of the valid Euclidean-range values shall first be calculated.
+- The representative observation shall then be an actual valid mask pixel whose Euclidean-range value is closest to that median.
+- If multiple candidate pixels are equally close to the median, selection shall be deterministic:
+  1. prefer the smaller Euclidean-range value;
+  2. then prefer the smaller image row coordinate `v`;
+  3. then prefer the smaller image column coordinate `u`.
+- The selected image coordinate shall be preserved as the representative pixel `(u, v)`.
+- `representative_range` shall be the actual normalized Euclidean-range value at that selected pixel rather than a fabricated or interpolated range value.
+- Camera-frame reconstruction shall use the same representative pixel and `representative_range` when producing `position_camera`.
+- Bounding-box geometry shall not participate in representative-point selection.
+- If the valid mask-associated support is insufficient under the applicable validity configuration, no representative pixel or valid `representative_range` shall be produced.
+
+The Phase 4 depth-association implementation record shall therefore preserve or reference the representative image-space pixel required by downstream camera-frame reconstruction.
+
+### Consequences
+
+- `representative_range` corresponds to an actual visible, mask-associated observation.
+- The estimator is deterministic for identical input and configuration.
+- Median-based selection reduces sensitivity to extreme range samples while avoiding an aggregate value that has no corresponding image-space observation.
+- `representative_range` and later `position_camera` can describe the same representative visible-surface point.
+- For a valid reconstructed point, the implementation can verify the expected relationship:
+
+  `representative_range ≈ ||position_camera||`
+
+  subject to documented numerical tolerance.
+- Synthetic ground-truth construction and evaluation shall use compatible representative-point semantics.
+- The estimator may be revised later only through a documented implementation or Engineering OS decision with corresponding verification and ground-truth review.
