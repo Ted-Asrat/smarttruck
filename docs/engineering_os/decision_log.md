@@ -831,3 +831,58 @@ The Phase 4 depth-association implementation record shall therefore preserve or 
   subject to documented numerical tolerance.
 - Synthetic ground-truth construction and evaluation shall use compatible representative-point semantics.
 - The estimator may be revised later only through a documented implementation or Engineering OS decision with corresponding verification and ground-truth review.
+
+
+## DEC-020 — Use explicit rotation-plus-translation rigid transforms with fixed validation tolerance
+
+**Date:** 2026-08-19
+**Status:** Approved
+**Phase:** Phase 4 — MVP Implementation and Verification
+
+### Context
+
+The approved Phase 3 coordinate-system architecture defines the canonical camera-to-arm-base relationship as the rigid transformation `^aT_c` and requires validation of transformation shape, direction, frames, units, finite numeric values, rotation orthonormality, and determinant.
+
+Phase 3 permits equivalent runtime representations such as a homogeneous `4 x 4` matrix or rotation-plus-translation data, but deliberately leaves the concrete Python representation and numerical rigid-rotation tolerance to implementation.
+
+The initial Phase 4 implementation needs a representation that keeps transformation semantics explicit, remains independent of Blender-specific storage, is easy to validate and unit test, and does not introduce an unnecessary numerical-library dependency.
+
+### Decision
+
+For the initial SmartTruck MVP:
+
+- The runtime camera-to-arm-base transformation shall be represented explicitly as:
+  - a `3 x 3` rotation matrix;
+  - a three-component translation vector;
+  - `transform_id`;
+  - `source_frame_id`;
+  - `destination_frame_id`;
+  - `translation_unit`;
+  - transformation validity;
+  - applicable configuration or calibration reference.
+- The representation shall preserve the mathematical meaning of `^aT_c`.
+- Point transformation shall follow the approved column-vector relationship:
+
+  `p_a = ^aR_c p_c + ^at_c`
+
+- The source frame shall match the camera-frame identifier associated with `position_camera`.
+- The destination frame shall match the requested mechanical-arm base frame.
+- The canonical transformation translation unit shall be `m`.
+- Rotation and translation components shall contain finite real numeric values; boolean values shall not be accepted as numeric spatial values.
+- A valid rotation matrix shall satisfy, using an absolute tolerance of `1e-6`:
+  - `R^T R ≈ I`;
+  - `det(R) ≈ +1`.
+- The tolerance shall be applied directly to the applicable orthonormality matrix components and determinant comparison.
+- Reflections, scaling, shearing, malformed dimensions, non-finite values, incompatible frames, incompatible units, or transformation metadata marked invalid shall prevent production of a valid `position_arm_base`.
+- The implementation shall not silently invert a transformation whose declared direction is incompatible.
+- The original valid `position_camera` shall remain independently available when transformation fails.
+- Blender-native transforms shall be converted into this explicit SmartTruck transform representation before use by the core transformation logic.
+- A future change to representation or rigid-rotation tolerance shall require corresponding verification and an updated implementation or Engineering OS decision.
+
+### Consequences
+
+- Transformation direction and metadata remain explicit rather than being inferred from matrix contents.
+- Rotation validation can detect scaling, reflection, shearing, and malformed orientation data before downstream spatial calculations.
+- The initial implementation can remain lightweight and deterministic without requiring a third-party transformation library.
+- Synthetic Blender transforms can be adapted at the system boundary without coupling the core transformation logic to Blender conventions.
+- Tests can directly verify identity, translation, rotation, frame mismatch, unit mismatch, invalid metadata, and rigid-rotation failure cases.
