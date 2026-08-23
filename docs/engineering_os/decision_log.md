@@ -886,3 +886,59 @@ For the initial SmartTruck MVP:
 - The initial implementation can remain lightweight and deterministic without requiring a third-party transformation library.
 - Synthetic Blender transforms can be adapted at the system boundary without coupling the core transformation logic to Blender conventions.
 - Tests can directly verify identity, translation, rotation, frame mismatch, unit mismatch, invalid metadata, and rigid-rotation failure cases.
+
+---
+
+## DEC-021 — Select the nearest perception-valid object using deterministic tie-breaking
+
+**Date:** 2026-08-22
+**Status:** Approved
+**Phase:** Phase 4 — MVP Implementation and Verification
+
+### Context
+
+`FR-SELECT-01` through `FR-SELECT-04` require the SmartTruck MVP to identify perception-valid target candidates, apply a documented reproducible ranking rule, select no more than one target, and explicitly report `NO_VALID_TARGET` when no candidate qualifies.
+
+The approved Phase 3 target-selection interface intentionally defines the ranking contract without choosing a concrete algorithm. It requires the implemented rule to use explicit inputs, remain deterministic for identical inputs and configuration, avoid dependence on detection ordering, and remain independent of robotic reachability or motion-planning feasibility.
+
+The current Phase 4 spatial pipeline already provides validated perception and spatial information including detection confidence, spatial-validity state, camera-frame position, arm-base-frame position, and arm-to-object distance.
+
+### Decision
+
+For the initial SmartTruck MVP:
+
+- The target-selection rule shall be identified as `nearest_arm_distance_v1`.
+- Candidate eligibility shall remain perception-only and shall not evaluate robotic reachability, inverse kinematics, collision checking, motion planning, grasp feasibility, actuator capability, or safety-rated execution state.
+- A detection shall be eligible as a target candidate only when all selection-required inputs are valid.
+- Candidate evaluation shall require:
+  - valid scene, frame, and detection identity;
+  - valid detection state;
+  - finite real detection confidence meeting or exceeding the configured minimum-confidence threshold;
+  - visibility or occlusion information indicating that visible geometry is sufficient for the required MVP spatial measurements;
+  - valid representative-range information;
+  - valid camera-frame spatial position;
+  - valid arm-base-frame spatial position;
+  - valid arm-to-object distance;
+  - canonical spatial unit `m`.
+- Visibility sufficiency shall be represented explicitly for target selection rather than inferred from an undocumented visibility-status string.
+- Invalid, missing, malformed, non-finite, or incompatible required inputs shall exclude only the affected detection from candidacy and shall not automatically invalidate unrelated detections.
+- Valid candidates shall be ranked by:
+  1. smaller valid arm-to-object distance;
+  2. higher detection confidence when arm distances are equal;
+  3. lexicographically smaller `detection_id` when both distance and confidence are equal.
+- The ranking result shall not depend on the incoming order of detection records.
+- The selected target shall be the single highest-ranked valid candidate.
+- If no detection satisfies the candidate criteria, no object shall be selected and the selection result shall report `NO_VALID_TARGET`.
+- The absence of a valid target shall remain distinct from target-selection processing failure.
+- The arm-distance value used for ranking shall retain explicit `m` unit semantics and shall not be interpreted as proof of robotic reachability.
+- Any future change to candidate criteria, ranking precedence, or tie-breaking shall require corresponding verification and an updated implementation or Engineering OS decision.
+
+### Consequences
+
+- `FR-SELECT-02` gains a concrete deterministic ranking rule that can be tested directly.
+- The existing arm-distance output becomes the primary ranking quantity without expanding the MVP into robotics-control responsibilities.
+- Confidence provides a deterministic secondary criterion while preserving spatial proximity as the primary rule.
+- `detection_id` provides a stable final tie-breaker and prevents accidental dependence on input ordering.
+- Missing transformation or arm-reference data prevents the affected object from becoming a valid target because the ranking rule requires valid arm-relative distance.
+- Visibility sufficiency must be explicit at the target-selection boundary rather than inferred from ambiguous labels.
+- Tests can directly verify candidate inclusion and exclusion, ranking, tie-breaking, order independence, single-target behavior, and `NO_VALID_TARGET`.
