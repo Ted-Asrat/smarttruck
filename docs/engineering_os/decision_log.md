@@ -942,3 +942,76 @@ For the initial SmartTruck MVP:
 - Missing transformation or arm-reference data prevents the affected object from becoming a valid target because the ranking rule requires valid arm-relative distance.
 - Visibility sufficiency must be explicit at the target-selection boundary rather than inferred from ambiguous labels.
 - Tests can directly verify candidate inclusion and exclusion, ranking, tie-breaking, order independence, single-target behavior, and `NO_VALID_TARGET`.
+
+---
+
+## DEC-022 — Use an explicit standard-library controller-output schema and status mapping
+
+**Date:** 2026-08-23
+**Status:** Approved
+**Phase:** Phase 4 — MVP Implementation and Verification
+
+### Context
+
+`FR-OUTPUT-01` through `FR-OUTPUT-06` require the SmartTruck MVP to produce machine-readable controller-ready JSON containing scene and frame identity, one record per detected object, spatial values, units, coordinate-frame identifiers, target-selection state, unavailable-value handling, and a consistent overall processing status.
+
+The approved Phase 3 Controller-Ready Output Interface defines the required semantics but intentionally leaves concrete serialized status names, unavailable-value representation, schema implementation details, and validation mechanism to Phase 4.
+
+The current Python project has no runtime dependencies beyond the standard library, and the completed Phase 4 pipeline already exposes explicit validity and status information for depth association, camera reconstruction, camera-to-arm transformation, spatial distance calculation, and deterministic target selection.
+
+### Decision
+
+For the initial SmartTruck MVP:
+
+- Controller-ready output shall use explicit Python data records that serialize to standard JSON using the Python standard library.
+- No third-party JSON-schema dependency shall be required for the initial MVP.
+- The top-level controller output shall preserve:
+  - `scene_id`;
+  - `frame_id`;
+  - `processing_status`;
+  - `objects`;
+  - `selected_target_id` when applicable;
+  - applicable configuration reference;
+  - applicable frame-level errors.
+- Each controller-facing object record shall preserve the applicable approved Phase 3 semantics, including:
+  - detection identity and class;
+  - detection confidence;
+  - visibility or occlusion information when available;
+  - explicit measurement-validity information;
+  - representative range and unit;
+  - camera-frame XYZ and camera-frame identifier;
+  - arm-base-frame XYZ and arm-base-frame identifier;
+  - camera and arm distances with independent validity;
+  - explicit spatial units;
+  - target-candidate state;
+  - selected-target state;
+  - object processing status;
+  - applicable object-level error information.
+- Invalid or unavailable physical measurements shall serialize as JSON `null` and shall remain accompanied by the applicable explicit validity or status information.
+- Artificial numeric zero shall not be used to represent unavailable physical measurements.
+- Three-dimensional position tuples shall serialize as JSON arrays while retaining explicit frame and unit fields.
+- The initial top-level `processing_status` vocabulary shall be:
+  - `TARGET_SELECTED` — successful processing with one valid perception-level target;
+  - `NO_VALID_TARGET` — successful processing with detected objects but no valid target;
+  - `NO_OBJECTS_DETECTED` — successful valid-frame processing with no supported detected objects;
+  - `INPUT_VALIDATION_FAILED` — frame processing could not proceed because required input or synchronization validation failed;
+  - `SPATIAL_PROCESSING_FAILED` — required frame-level spatial processing failed;
+  - `SCHEMA_VALIDATION_FAILED` — the controller-ready record failed controller-output schema validation.
+- `NO_VALID_TARGET` shall remain a valid successful outcome and shall never be used to represent input, spatial-processing, serialization, or schema-validation failure.
+- `TARGET_SELECTED` shall require exactly one selected object, and that object shall also be marked as a valid target candidate.
+- `NO_VALID_TARGET` and `NO_OBJECTS_DETECTED` shall require no object to be marked selected.
+- `selected_target_id` shall be `null` when no target is selected.
+- Object records shall remain present when a detected object has invalid spatial data; invalid spatial values shall not cause the detection record itself to disappear.
+- Scene and frame identity shall remain consistent across the top-level record and all object records.
+- Controller-output validation shall verify the implemented required fields, data types, allowed statuses, identity consistency, spatial units and frame identifiers, unavailable-value behavior, and target-selection consistency before output is treated as valid.
+- Controller-ready output shall remain perception-only and shall not contain or imply robotic reachability, inverse-kinematics feasibility, collision-free motion, grasp feasibility, actuator capability, or safety-rated execution approval.
+- Material future changes to required fields, status vocabulary, unavailable-value behavior, units, coordinate-frame semantics, validity semantics, or target-selection mapping shall require corresponding verification and an updated implementation or Engineering OS decision.
+
+### Consequences
+
+- `FR-OUTPUT-01` through `FR-OUTPUT-06` gain a concrete serialization and status contract that can be implemented and tested directly.
+- Existing `NO_OBJECTS_DETECTED` and `NO_VALID_TARGET` terminology is preserved rather than renamed at the controller boundary.
+- Successful no-target behavior remains clearly distinguishable from processing and schema failures.
+- Invalid measurements remain explicit through `null` plus validity/status metadata rather than fabricated numeric values.
+- The initial implementation remains lightweight and dependency-minimal while still supporting explicit schema validation.
+- Tests can directly verify JSON serializability, required fields, object preservation, identity consistency, unit and frame preservation, null handling, processing-status mapping, and single-target consistency.
