@@ -1092,3 +1092,75 @@ For the future SmartTruck simulation and synthetic-verification environment:
 - Future ROS 2 and MoveIt 2 integration can be introduced through explicit interfaces without coupling the current SmartTruck core to the simulator.
 - Development-environment requirements become explicit: simulator-intensive work depends on access to suitable NVIDIA RTX hardware.
 - The Phase 4 gate shall not be approved until the architectural impact of this decision has been incorporated into the affected authoritative artifacts and required Phase 4 verification obligations have been reassessed.
+
+---
+
+## DEC-024 — Use a model-independent instance-segmentation provider interface
+
+**Date:** 2026-08-28
+**Status:** Approved
+**Phase:** Phase 4 — MVP Implementation and Verification
+
+### Context
+
+The SmartTruck spatial-perception architecture requires object-specific image regions so that representative range measurements are associated with the visible pixels belonging to each detected object rather than with an entire bounding box.
+
+Earlier project planning identified Detectron2 as a possible perception baseline. Phase 4 implementation, however, has demonstrated that the tested SmartTruck spatial core does not require Detectron2 directly.
+
+The current implemented pipeline operates downstream from detection and segmentation. Its spatial-processing responsibilities begin with explicit object identity, instance-mask-associated range information, validity state, and related metadata.
+
+Committing the architecture to a specific inference framework would unnecessarily couple:
+
+- detection and segmentation;
+- depth association;
+- spatial reconstruction;
+- target selection;
+- simulator integration;
+- future model experimentation.
+
+Future perception implementations may use different segmentation technologies depending on accuracy, hardware, licensing, deployment, and integration requirements.
+
+Potential implementations may include neural instance-segmentation models, simulator-generated segmentation for controlled integration testing, or another compatible perception backend.
+
+OpenCV may support image acquisition, preprocessing, calibration, visualization, geometric processing, and related computer-vision utilities, but OpenCV itself shall not be treated as a substitute for the required instance-segmentation capability unless an implemented method actually produces the required object-specific masks.
+
+### Decision
+
+For the SmartTruck perception architecture:
+
+- Detectron2 shall no longer be a required architecture or implementation dependency.
+- The SmartTruck core shall depend on an explicit **instance-segmentation provider interface** rather than on a specific machine-learning framework.
+- The provider interface shall expose, at minimum, the information required by downstream SmartTruck processing:
+  - scene or frame identity as applicable;
+  - unique detection identity;
+  - object class or supported semantic label;
+  - detection or segmentation confidence when applicable;
+  - object-specific instance mask;
+  - explicit detection or segmentation validity state.
+- The instance mask shall remain the primary region used for object-depth association unless a later approved Engineering OS decision changes that rule.
+- Bounding boxes alone shall not replace instance masks for representative-range association where neighboring or background depth contamination would violate approved depth-association requirements.
+- Downstream SmartTruck modules shall consume provider outputs through explicit interfaces rather than importing or depending directly on a particular model framework where practical.
+- The spatial core shall remain independently testable without requiring a neural-network model, GPU inference environment, or simulator.
+- A future concrete model may use YOLO segmentation, another segmentation model, or another compatible implementation, provided that it satisfies the approved provider contract and verification requirements.
+- Selection of a specific model family shall be treated as an implementation choice unless it materially changes architecture, interfaces, requirements, licensing obligations, or project scope.
+- Model licensing, redistribution restrictions, pretrained-weight licensing, runtime dependencies, and deployment constraints shall be reviewed before a specific external perception framework becomes a required project dependency.
+- OpenCV may be used as a supporting computer-vision library where appropriate but shall not be represented as providing instance segmentation unless the implemented OpenCV-based method actually does so.
+- Isaac Sim segmentation or annotation outputs may be used as simulator inputs, integration fixtures, or controlled reference data according to the applicable verification design.
+- Simulator-authoritative segmentation ground truth shall remain distinguishable from predicted segmentation output when evaluating perception performance.
+- Ground-truth masks shall not be passed through the prediction path and then presented as evidence of model segmentation accuracy.
+- Existing Phase 4 spatial-processing tests remain valid because they verify behavior downstream from the perception-provider boundary.
+- Any future perception backend shall preserve the explicit validity, object identity, mask association, units, coordinate-frame, and failure-propagation semantics required by downstream SmartTruck interfaces.
+- A future change from instance-mask-based association to another object-region representation shall require a new Engineering OS decision and corresponding requirement, architecture, and traceability review.
+
+### Consequences
+
+- Detectron2-specific coupling is removed from the intended SmartTruck architecture.
+- SmartTruck remains free to evaluate different instance-segmentation models without rewriting the tested spatial core.
+- YOLO or another model can be introduced later without becoming an unnecessary architectural commitment today.
+- The perception-provider boundary becomes an explicit integration point between image-based AI inference and the existing spatial-processing pipeline.
+- The existing mask-associated depth design remains valid.
+- Existing camera reconstruction, rigid transformation, distance calculation, deterministic target selection, and controller-output implementation do not need to be rewritten.
+- Unit tests for downstream spatial behavior can continue to use deterministic test fixtures without requiring model inference.
+- Simulator integration can exercise the downstream pipeline independently of the final learned perception model.
+- Perception-model evaluation remains distinct from downstream spatial-geometry evaluation.
+- Future public documentation can describe SmartTruck as supporting pluggable instance-segmentation backends rather than claiming implementation of a model that has not yet been integrated and verified.
