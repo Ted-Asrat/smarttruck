@@ -1015,3 +1015,80 @@ For the initial SmartTruck MVP:
 - Invalid measurements remain explicit through `null` plus validity/status metadata rather than fabricated numeric values.
 - The initial implementation remains lightweight and dependency-minimal while still supporting explicit schema validation.
 - Tests can directly verify JSON serializability, required fields, object preservation, identity consistency, unit and frame preservation, null handling, processing-status mapping, and single-target consistency.
+
+---
+
+## DEC-023 — Replace Blender with NVIDIA Isaac Sim as the primary robotics simulation and synthetic ground-truth environment
+
+**Date:** 2026-08-28
+**Status:** Approved
+**Phase:** Phase 4 — MVP Implementation and Verification
+
+### Context
+
+The approved Phase 2 requirements and Phase 3 architecture currently identify Blender as the controlled synthetic simulation environment and authoritative source of spatial ground truth for SmartTruck verification.
+
+During Phase 4 implementation, the project direction expanded beyond isolated spatial-perception verification toward a longer-term simulated robotic system that may include:
+
+- RGB-D perception;
+- instance segmentation;
+- camera-to-arm spatial reasoning;
+- robotic manipulation;
+- motion planning;
+- simulated robot controllers;
+- eventual ROS 2 integration;
+- possible future mobile-platform integration.
+
+Blender can generate controlled synthetic scenes and reference geometry, but it is not primarily designed as an integrated robotics simulation environment.
+
+NVIDIA Isaac Sim provides a robotics-focused simulation environment supporting articulated robots, physics, synthetic sensors, scene-state information, and integration paths suitable for later ROS 2 and manipulation workflows.
+
+The project's current computer does not provide suitable NVIDIA RTX hardware for practical local Isaac Sim use. This is treated as a development-environment constraint rather than an architectural reason to retain Blender.
+
+The project owner intends to obtain a desktop workstation with hardware appropriate for the selected simulation environment before simulator-intensive implementation begins.
+
+### Decision
+
+For the future SmartTruck simulation and synthetic-verification environment:
+
+- NVIDIA Isaac Sim shall replace Blender as the primary robotics simulation environment.
+- Blender shall no longer be a required SmartTruck architecture dependency.
+- Isaac Sim shall become the intended authoritative controlled synthetic environment for later spatial and robotic simulation evidence.
+- Simulator integration shall not require rewriting the existing tested SmartTruck Python spatial core.
+- Simulator-specific behavior shall remain at system boundaries or adapters wherever practical.
+- The existing SmartTruck spatial pipeline shall continue to operate on explicit inputs and interfaces rather than directly depending on Isaac Sim APIs.
+- Synthetic RGB, depth, segmentation, camera metadata, robot-state information, and other simulator outputs shall cross explicit interfaces before entering SmartTruck processing.
+- Prediction inputs and authoritative synthetic ground truth shall remain logically separated.
+- Sensor observations used by the SmartTruck prediction path shall not automatically be treated as independent ground-truth evidence.
+- Where quantitative verification requires ground truth, the reference value shall be derived from an independent simulator-authoritative scene-state, transform, annotation, or equivalent truth path appropriate to the requirement.
+- A simulated depth measurement shall not be compared against itself and presented as independent spatial-accuracy evidence.
+- Existing requirements that explicitly name Blender shall retain their intended verification semantics but shall be updated through the Engineering OS change and traceability process to reference the approved Isaac Sim synthetic environment.
+- Existing Phase 3 architecture sections, interface contracts, traceability rows, gate conditions, and decisions that explicitly require Blender shall be reviewed and updated before simulator-dependent verification is claimed.
+- Existing automated unit-test evidence remains valid where the tested behavior is simulator-independent.
+- Isaac Sim adoption shall not itself constitute evidence of:
+  - perception accuracy;
+  - spatial accuracy;
+  - robotic reachability;
+  - inverse-kinematics feasibility;
+  - collision-free motion;
+  - grasp success;
+  - actuator execution;
+  - physical unloading performance;
+  - safety;
+  - real-time performance.
+- Simulator-dependent quantitative claims shall require executed and preserved verification evidence.
+- Development planning may assume access to a future NVIDIA RTX desktop capable of running the selected Isaac Sim workflow.
+- Until that environment is available, simulator-independent implementation, automated testing, interface design, and traceability work may continue on the existing development system.
+- Any future replacement of Isaac Sim as the authoritative simulation environment shall require a new Engineering OS decision and corresponding traceability review.
+
+### Consequences
+
+- Blender-specific assumptions must be removed or revised from the active SmartTruck architecture and verification plan.
+- Phase 2 verification language that explicitly names Blender requires controlled amendment without changing the underlying intent of the affected requirements.
+- Phase 3 architecture and traceability artifacts require an impact review because the approved architecture explicitly identifies Blender as the authoritative synthetic ground-truth environment.
+- The existing Phase 4 Python spatial implementation does not need to be discarded because its core geometry, transformation, distance, target-selection, and controller-output behavior is simulator-independent.
+- Existing automated tests remain useful implementation evidence but do not satisfy simulator-ground-truth requirements that are currently still pending.
+- Isaac Sim can later provide a common environment for synthetic sensing, robot articulation, manipulation, and broader robotics integration.
+- Future ROS 2 and MoveIt 2 integration can be introduced through explicit interfaces without coupling the current SmartTruck core to the simulator.
+- Development-environment requirements become explicit: simulator-intensive work depends on access to suitable NVIDIA RTX hardware.
+- The Phase 4 gate shall not be approved until the architectural impact of this decision has been incorporated into the affected authoritative artifacts and required Phase 4 verification obligations have been reassessed.
