@@ -1,6 +1,6 @@
 # SmartTruck
 
-SmartTruck is a Python spatial-perception software project exploring how depth data and geometric reasoning can support automated unloading systems.
+SmartTruck is a Python spatial-perception software project that associates object-level depth measurements with detections, reconstructs 3D positions across coordinate frames, selects perception-level targets deterministically, and produces validated controller-ready output for automated unloading systems.
 
 ## Overview
 
@@ -59,6 +59,68 @@ Deterministic Target Selection
 Validated Controller-Ready JSON
 ```
 
+## Verified End-to-End Example
+
+The following example uses inputs exercised by the automated tests and runs through the implemented perception-to-controller pipeline:
+
+```text
+Mask-associated depth
+    → representative range: 3.0 m at pixel (1, 1)
+    → camera XYZ: [0.0, 0.0, 3.0] m
+    → arm-base XYZ: [0.0, 0.0, 3.0] m
+    → camera distance: 3.0 m
+    → arm distance: 3.0 m
+    → selected target: det_001
+    → controller status: TARGET_SELECTED
+```
+
+The resulting controller-facing JSON is:
+
+```json
+{
+  "scene_id": "scene_001",
+  "frame_id": "frame_001",
+  "processing_status": "TARGET_SELECTED",
+  "objects": [
+    {
+      "detection_id": "det_001",
+      "object_class": "package",
+      "detection_confidence": 0.95,
+      "visibility_state": "visible",
+      "occlusion_state": null,
+      "measurement_validity": {
+        "detection_validity": true,
+        "range_validity": true,
+        "camera_spatial_validity": true,
+        "transformation_validity": true,
+        "arm_spatial_validity": true,
+        "camera_distance_validity": true,
+        "arm_distance_validity": true
+      },
+      "representative_range": 3.0,
+      "range_unit": "m",
+      "position_camera": [0.0, 0.0, 3.0],
+      "camera_frame_id": "camera_01",
+      "position_arm_base": [0.0, 0.0, 3.0],
+      "arm_base_frame_id": "arm_base_01",
+      "position_unit": "m",
+      "camera_distance": 3.0,
+      "camera_distance_validity": true,
+      "arm_distance": 3.0,
+      "arm_distance_validity": true,
+      "distance_unit": "m",
+      "target_candidate": true,
+      "selected_target": true,
+      "object_status": "valid",
+      "error": null
+    }
+  ],
+  "selected_target_id": "det_001",
+  "configuration_ref": "config_001",
+  "errors": []
+}
+```
+
 ## Project Structure
 
 ```text
@@ -115,12 +177,6 @@ Run the verification suite:
 
 ```bash
 python -m pytest -q
-```
-
-At the current verified checkpoint:
-
-```text
-140 passed
 ```
 
 ## Engineering Approach
